@@ -1,0 +1,33 @@
+# Stan/CmdStan generated files
+*.stan.exe
+*.exe
+*.o
+*.obj
+*.so
+*.dll
+*.hpp
+
+# Large/generated data artifacts
+*.rds
+*.RData
+*.rda
+
+# Simuation Result
+!Simulation/Output/main/simulation_manifest.rds
+!Simulation/Output/main/all_fit_summaries_hmc_adjusted.rds
+Simulation/Output/main/latex_tables
+Simulation/Output/main/figures/*.png
+
+# Real Data Analysis Result
+Realdata/Output/main/fit_cache
+Realdata/Output/main/stan
+Realdata/Output/main/figures/*.png
+Realdata/Output/main/latex_tables
+
+Realdata/Output/main/csv/downloaded_btc_usd.csv
+Realdata/Output/main/csv/forecast_metrics.csv
+Realdata/Output/main/csv/highlighted_return_outliers.csv
+Realdata/Output/main/csv/realdata_method_comparison.csv
+Realdata/Output/main/csv/realdata_table_values.csv
+Realdata/Output/main/csv/training_diagnostics.csv
+

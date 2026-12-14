@@ -1,0 +1,25 @@
+method_id,method_group,method_tex,stan_key,likelihood,gamma,nu,method_order
+EOPE_N,EOPE ($f_\epsilon$),"$N(0,1)$",dpd_t,1,,,1
+EOPE_t5,EOPE ($f_\epsilon$),$t(5)$,dpd_t,3,,5,2
+EOPE_t7,EOPE ($f_\epsilon$),$t(7)$,dpd_t,3,,7,3
+Yohai_BM,MY-BM,MY-BM,yohai,,,,4
+EDPE_g0.05,EDPE ($\gamma$),$0.05$,dpd_t,2,0.05,,11
+EDPE_g0.10,EDPE ($\gamma$),$0.10$,dpd_t,2,0.1,,12
+EDPE_g0.15,EDPE ($\gamma$),$0.15$,dpd_t,2,0.15,,13
+EDPE_g0.20,EDPE ($\gamma$),$0.20$,dpd_t,2,0.2,,14
+EDPE_g0.25,EDPE ($\gamma$),$0.25$,dpd_t,2,0.25,,15
+EDPE_g0.30,EDPE ($\gamma$),$0.30$,dpd_t,2,0.3,,16
+EDPE_g0.35,EDPE ($\gamma$),$0.35$,dpd_t,2,0.35,,17
+EDPE_g0.40,EDPE ($\gamma$),$0.40$,dpd_t,2,0.4,,18
+EDPE_g0.45,EDPE ($\gamma$),$0.45$,dpd_t,2,0.45,,19
+EDPE_g0.50,EDPE ($\gamma$),$0.50$,dpd_t,2,0.5,,20
+EDPE_g0.55,EDPE ($\gamma$),$0.55$,dpd_t,2,0.55,,21
+EDPE_g0.60,EDPE ($\gamma$),$0.60$,dpd_t,2,0.6,,22
+EDPE_g0.65,EDPE ($\gamma$),$0.65$,dpd_t,2,0.65,,23
+EDPE_g0.70,EDPE ($\gamma$),$0.70$,dpd_t,2,0.7,,24
+EDPE_g0.75,EDPE ($\gamma$),$0.75$,dpd_t,2,0.75,,25
+EDPE_g0.80,EDPE ($\gamma$),$0.80$,dpd_t,2,0.8,,26
+EDPE_g0.85,EDPE ($\gamma$),$0.85$,dpd_t,2,0.85,,27
+EDPE_g0.90,EDPE ($\gamma$),$0.90$,dpd_t,2,0.9,,28
+EDPE_g0.95,EDPE ($\gamma$),$0.95$,dpd_t,2,0.95,,29
+EDPE_g1.00,EDPE ($\gamma$),$1.00$,dpd_t,2,1,,30
