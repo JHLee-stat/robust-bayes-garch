@@ -49,6 +49,7 @@ if (RUN_FIT) {
     "07_yohai.R", "08_stan_fitting.R", "09_run_tasks.R", "10_hmc_diagnostics.R",
     "11_run_fits_pipeline.R", "12_collect_and_adjust_results.R"
   )
+  check_simulation_cache(c("00_stepup.R", "01_helpers.R", "02_config.R", fit_modules))
   with_simulation_rng(source_simulation_modules(fit_modules))
 }
 

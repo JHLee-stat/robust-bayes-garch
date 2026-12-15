@@ -35,6 +35,61 @@ with_simulation_rng <- function(code) {
   force(code)
 }
 
+# Validate the run settings before creating or reusing training paths and fits.
+check_simulation_cache <- function(modules) {
+  settings <- c(
+    "FAST_TEST", "ESTIMATION_METHODS", "BASE_SEED", "BURN_IN_DGP",
+    "N_REP", "N_GRID", "THETAS", "SCENARIOS", "GAMMA_GRID",
+    "COMPACT", "PRIOR", "BOUNDARY_CUT",
+    "MCMC_CHAINS", "MCMC_WARMUP", "MCMC_SAMPLING", "MCMC_THIN",
+    "MCMC_ADAPT_DELTA", "MCMC_MAX_TREEDEPTH", "STAN_PARALLEL_CHAINS",
+    "HMC_INIT_PROFILE", "RUN_HMC_DIAGNOSTIC_RERUN",
+    "HMC_DIAG_RHAT_MAX", "HMC_DIAG_MIN_ESS", "HMC_DIAG_MAX_DIVERGENT",
+    "HMC_RERUN_FIRST", "HMC_RERUN_SECOND", "USE_TOPUP", "MAX_EXTRA_PER_CELL",
+    "YOHAI_ROB_TUNE_PARS", "YOHAI_OPT_CHOICE", "YOHAI_TIMEOUT_SEC",
+    "YOHAI_GAMMA0_GRID", "YOHAI_START_ALPHA0", "YOHAI_START_BETA0",
+    "SAVE_STAN_CSV"
+  )
+  signature <- mget(settings, envir = environment(check_simulation_cache))
+  signature$SCENARIOS <- as.data.frame(signature$SCENARIOS)
+  signature$code_md5 <- setNames(unname(tools::md5sum(
+    file.path(SIMULATION_CODE_DIR, modules))), modules)
+  if (anyNA(signature$code_md5)) {
+    stop("Could not checksum the simulation fitting modules.", call. = FALSE)
+  }
+  signature$R_version <- R.version.string
+  signature$platform <- R.version$platform
+  pkgs <- sort(unique(required_pkgs))
+  signature$package_versions <- setNames(vapply(pkgs, function(pkg) {
+    as.character(utils::packageVersion(pkg))
+  }, character(1)), pkgs)
+  signature$cmdstan_version <- if (FIT_STAN) as.character(cmdstanr::cmdstan_version()) else NULL
+
+  path <- file.path(RUN_DIR, "fit_signature.rds")
+  fail <- function(reason) {
+    stop("Cannot reuse simulation run ", RUN_TAG, ": ", reason,
+         ". Use a new RUN_TAG.", call. = FALSE)
+  }
+  if (file.exists(path)) {
+    old <- tryCatch(readRDS(path), error = function(e) NULL)
+    if (!identical(old, signature)) fail("fitting signature differs or cannot be read")
+    message("Fit signature verified; existing simulation caches can be reused.")
+  } else {
+    cache_dirs <- c(DATA_DIR, CACHE_DIR, YOHAI_CACHE_DIR,
+                    file.path(RUN_DIR, c("hmc_rerun", "hmc_rerun_second_pass"), "cache"))
+    if (length(list.files(cache_dirs, pattern = "\\.rds$", recursive = TRUE))) {
+      fail("existing datasets or fit caches have no signature")
+    }
+    # Save before fitting so an interrupted run can resume with the same settings.
+    tmp <- tempfile("fit_signature_", tmpdir = RUN_DIR)
+    on.exit(unlink(tmp), add = TRUE)
+    saveRDS(signature, tmp)
+    if (!file.rename(tmp, path)) stop("Could not save the simulation fit signature.", call. = FALSE)
+    message("Simulation fit signature saved.")
+  }
+  invisible(TRUE)
+}
+
 # Monte Carlo standard error for a mean across replications.
 mcse_mean <- function(x) {
   x <- x[is.finite(x)]

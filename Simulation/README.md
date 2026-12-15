@@ -125,6 +125,10 @@ Edit the settings at the top of [run_simulation.R](../run_simulation.R). Set add
 
 Use `"fit"` with custom path lengths or replication counts. The reporting modes select the paper's design cells and methods and use the replication count stored with the saved fits. See [00_stepup.R](Code/00_stepup.R) for the additional output and population options and [02_config.R](Code/02_config.R) for the simulation design and fitting settings.
 
+## Resume a fitting run
+
+Reuse the same `RUN_TAG` to resume an interrupted fit with identical generation and fitting settings. Before generating paths or fitting models, the script saves or checks `fit_signature.rds`, including the settings, fitting-code checksums and software versions. If the signature differs or existing datasets or fit caches have no signature, use a new `RUN_TAG`. Reporting from saved results does not require this file.
+
 ## Reuse a completed simulation
 
 To regenerate all of the Section 3 reports without refitting, set `simulation_mode = "postprocess"`, `simulation_input_dir = "/path/to/completed_run"`, and `RUN_TAG = "reproduced_reports"` in [run_simulation.R](../run_simulation.R). Use the directory containing the selected fit summaries and run manifest, then run the script in R.
@@ -183,6 +187,7 @@ Paths below are relative to `Simulation/Output/<RUN_TAG>/` with the default `OUT
 | `latex_tables/table_01.tex` through `latex_tables/table_09.tex` | LaTeX tables using `booktabs` and `makecell`. |
 | [`figures/figure_1_tsrmse_clean.pdf`](Output/main/figures/figure_1_tsrmse_clean.pdf), [`figures/figure_2_tsrmse_contam01.pdf`](Output/main/figures/figure_2_tsrmse_contam01.pdf) | tsRMSE curves under clean and 1% contaminated Gaussian innovations. The same plots are also generated as PNGs. |
 | [`simulation_manifest.rds`](Output/main/simulation_manifest.rds), [`all_fit_summaries_hmc_adjusted.rds`](Output/main/all_fit_summaries_hmc_adjusted.rds) | Run settings and selected HMC-adjusted fit summaries bundled for reuse. |
+| `fit_signature.rds` | Settings used to validate cache reuse in fitting modes. |
 | `datasets/`, `fit_cache/`, `fit_cache_yohai/` | Training paths and per-fit results written during fitting. |
 
 The forecast CSVs use the original QLIKE scale. Tables 8 and 9 multiply QLIKE and its Monte Carlo standard error by 100. RMSE is computed within each forecast path and then averaged across replications.
