@@ -8,6 +8,10 @@ Start a fresh R session and set the working directory to the repository root. Op
 
 To inspect the saved results, open [point_estimation_summary.csv](Output/main/csv/point_estimation_summary.csv), [coverage_summary.csv](Output/main/csv/coverage_summary.csv), [forecast_summary.csv](Output/main/csv/forecast_summary.csv), or the [PDF figures](Output/main/figures/).
 
+### Reproduce the results without refitting
+
+Install `data.table`. Set `simulation_mode = "postprocess"`, `simulation_input_dir = "Simulation/Output/main"`, and `RUN_TAG = "reproduced_reports"` in [run_simulation.R](../run_simulation.R), then source the script. This reproduces Tables 1–9 and Figures 1–2 from the bundled fit summaries and population moments. Missing training paths are regenerated in memory from the original data IDs and manifest seeds; no model is fitted again.
+
 ### Reproduce the point-estimation results
 
 Install `data.table` as shown in [Dependencies](#dependencies). The two bundled RDS files contain the run settings and the selected fit summaries. They are sufficient to reproduce Tables 1–5 and Figures 1–2 without fitting the models again.
@@ -123,13 +127,13 @@ Use `"fit"` with custom path lengths or replication counts. The reporting modes 
 
 ## Reuse a completed simulation
 
-To regenerate all of the Section 3 reports without refitting, set `simulation_mode = "postprocess"`, `simulation_input_dir = "/path/to/completed_run"`, and `RUN_TAG = "reproduced_reports"` in [run_simulation.R](../run_simulation.R). Use the directory containing the selected fit summaries and original training paths, then run the script in R.
+To regenerate all of the Section 3 reports without refitting, set `simulation_mode = "postprocess"`, `simulation_input_dir = "/path/to/completed_run"`, and `RUN_TAG = "reproduced_reports"` in [run_simulation.R](../run_simulation.R). Use the directory containing the selected fit summaries and run manifest, then run the script in R.
 
 ```r
 source("run_simulation.R")
 ```
 
-Keep `simulation_manifest.rds` and the selected fit summary in the input run directory. The manifest selects `all_fit_summaries_hmc_adjusted.rds` when HMC diagnostic reruns were applied and `all_fit_summaries.rds` otherwise. The corresponding CSV under `csv/` is also accepted. Keep the original path files under `datasets/<data_id>.rds` for coverage and forecasting. The fit summaries use `rep` for the selected replication rank and `rep_orig` for the original generation index.
+Keep `simulation_manifest.rds` and the selected fit summary in the input run directory. The manifest selects `all_fit_summaries_hmc_adjusted.rds` when HMC diagnostic reruns were applied and `all_fit_summaries.rds` otherwise. The corresponding CSV under `csv/` is also accepted. If available, the original paths under `datasets/<data_id>.rds` are read directly. Otherwise, the needed paths are regenerated in memory from the saved data IDs, original replication indices and manifest generation settings. The fit summaries use `rep` for the selected replication rank and `rep_orig` for the original generation index.
 
 | Paper results | Inputs |
 | --- | --- |
@@ -138,7 +142,7 @@ Keep `simulation_manifest.rds` and the selected fit summary in the input run dir
 | Table 7 | The 2.5% and 97.5% posterior quantiles at `n = 2000`. The adjusted DPD intervals also use the EDPE at gamma 0.20 and the corresponding training paths. |
 | Tables 8 and 9 | Fixed estimates and original training paths at `n = 1000`. All methods share 200 future observations simulated from the same true terminal state. The variance forecasts are scored against the true conditional variance. |
 
-The public checkout includes the selected fit summaries and saved coverage and forecast results. To rerun `"coverage"`, `"forecast"`, or `"postprocess"` from saved fits, supply the paths from a completed simulation.
+The public checkout includes the selected fit summaries and saved coverage and forecast results. The `"coverage"`, `"forecast"`, and `"postprocess"` modes can regenerate the original paths from those bundled fits without new fitting.
 
 For Table 6 alone, set `simulation_mode = "population"`, `simulation_input_dir = NULL`, and `RUN_TAG = "reproduced_population"` in [run_simulation.R](../run_simulation.R). The bundled moment CSVs summarize separate Gaussian paths with 100,000 burn-in and 100,000,000 retained observations per parameter setting.
 
@@ -159,7 +163,7 @@ To recompute those moments, run `options(regenerate_population = TRUE)` in R bef
 | [03_design.R](Code/03_design.R) through [06_dgp.R](Code/06_dgp.R) | Build the path and method grids, prepare the Stan model, and simulate the training paths. |
 | [07_yohai.R](Code/07_yohai.R) through [09_run_tasks.R](Code/09_run_tasks.R) | Fit the MY-BM and Bayesian methods and manage fit tasks and caches. |
 | [10_hmc_diagnostics.R](Code/10_hmc_diagnostics.R) through [12_collect_and_adjust_results.R](Code/12_collect_and_adjust_results.R) | Check and rerun flagged fits, select replications, and save the fit summaries. |
-| [13_saved_results.R](Code/13_saved_results.R) | Reads the selected fit summaries and their training paths. |
+| [13_saved_results.R](Code/13_saved_results.R) | Reads the selected fit summaries and loads or regenerates their training paths. |
 | [14_point_estimation.R](Code/14_point_estimation.R) | Summarizes point estimates for Tables 1–5 and Figures 1–2. |
 | [15_coverage.R](Code/15_coverage.R), [16_population.R](Code/16_population.R) | Compute empirical interval coverage and population results for Tables 6 and 7. |
 | [17_forecast.R](Code/17_forecast.R) | Evaluates conditional variance forecasts for Tables 8 and 9. |

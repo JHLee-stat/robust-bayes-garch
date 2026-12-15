@@ -106,13 +106,13 @@ write_stan_files <- function() {
   list(dpd_t = dpd_t_file)
 }
 
-# Compile the shared model once for the Bayesian fitting tasks.
-STAN_FILES <- write_stan_files()
-STAN_EXE_FILES <- list()
-
-message("Compiling Stan model ...")
-STAN_MODEL_COMPILED <- cmdstanr::cmdstan_model(STAN_FILES$dpd_t, quiet = TRUE)
-STAN_EXE_FILES <- list(dpd_t = STAN_MODEL_COMPILED$exe_file())
+# Compile only after existing caches have passed the compatibility check.
+compile_stan_model <- function() {
+  files <- write_stan_files()
+  message("Compiling Stan model ...")
+  compiled <- cmdstanr::cmdstan_model(files$dpd_t, quiet = TRUE)
+  list(files = files, exe_files = list(dpd_t = compiled$exe_file()))
+}
 
 # Recover the compiled model from its paths in a fitting worker.
 get_stan_model <- function(stan_key) {

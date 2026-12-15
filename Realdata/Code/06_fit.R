@@ -602,6 +602,39 @@ run_all_fits <- function(tasks, workers = FUTURE_WORKERS, label = "fits") {
   invisible(tasks)
 }
 
+# Validate the run before publishing any new input, model or report files.
+FIT_SIGNATURE <- list(
+  schema = 1L,
+  data_hash = realdata_input_hash(TRAIN_DATA, TEST_DATA),
+  periods = RUN_MANIFEST[c("TRAIN_START", "TRAIN_END", "TEST_START", "TEST_END")],
+  fast_test = FAST_TEST,
+  methods = fit_method_settings(METHODS),
+  base_seed = BASE_SEED,
+  mcmc = RUN_MANIFEST$MCMC,
+  compact = COMPACT,
+  prior = PRIOR,
+  bm = BM_SIGNATURE,
+  stan = if (HAS_STAN_METHODS) list(
+    code = STAN_DPD_T_CODE,
+    init = deparse(body(make_init_fun)),
+    data = deparse(body(stan_data_for_method)),
+    fit = deparse(body(fit_window)),
+    seed = deparse(body(make_seed_from_id)),
+    R = R.version.string,
+    rng_kind = RNGkind(),
+    cmdstan = as.character(cmdstanr::cmdstan_version()),
+    packages = vapply(c("cmdstanr", "posterior"),
+      function(p) as.character(utils::packageVersion(p)), "")
+  ) else NULL
+)
+check_realdata_cache(FIT_SIGNATURE)
+write_realdata_inputs()
+if (HAS_STAN_METHODS) {
+  stan_build <- compile_stan_model()
+  STAN_FILES <- stan_build$files
+  STAN_EXE_FILES <- stan_build$exe_files
+}
+
 TRAINING_FIT_TASKS <- make_fit_tasks(0L)
 run_all_fits(TRAINING_FIT_TASKS, label = "Training fits")
 TRAINING_FIT_TASKS_ORDERED <- TRAINING_FIT_TASKS[order(method_order)]

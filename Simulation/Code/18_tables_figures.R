@@ -30,8 +30,7 @@ write_simulation_table <- function(number, caption, headings, rows, note = NULL,
   writeLines(c(lines, "\\end{table}"), file)
 }
 
-# Match the requested column order. Display failure counts for methods with
-# failed fits in the corresponding design cell.
+# Arrange the results by method and display failure counts when applicable.
 point_cells <- function(summary, methods, metric) {
   rows <- summary[match(methods, summary$method_id)]
   mcse <- if (metric == "tsRMSE") "tsRMSE_MCSE" else paste0("mcse_", metric)
@@ -158,7 +157,7 @@ write_forecast_tables <- function(summary) {
 # Gaussian EOPE, and positive gamma values give the EDPEs.
 draw_tsrmse_figure <- function(summary, scenario, y_tick_step) {
   layout(matrix(c(1, 2, 3, 3), ncol = 2L, byrow = TRUE), heights = c(2.60, 0.45))
-  # Match the manuscript styles in increasing sample-size order.
+  # Assign plotting styles in increasing sample-size order.
   colors <- c("#1F77B4", "#D55E00", "#009E73", "#9467BD")
   symbols <- c(16, 15, 17, 18)
   line_types <- c("dotted", "dotted", "dotted", "solid")
@@ -169,7 +168,7 @@ draw_tsrmse_figure <- function(summary, scenario, y_tick_step) {
     rows <- summary[theta_id == setting & scenario_id == scenario & method_id %in% CURVE_METHODS]
     theta <- paste(PAPER_THETAS[[i]], collapse = ",")
 
-    # The TeX panels pad the range of their coordinates by 8% on each end.
+    # Extend the y-axis range by 8% at each end.
     y_range <- range(round(rows$tsRMSE, 3L), finite = TRUE)
     y_limits <- y_range + c(-0.08, 0.08) * diff(y_range)
     step <- y_tick_step[i]

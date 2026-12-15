@@ -69,5 +69,4 @@ METHODS <- build_methods()
 # the MY-BM setup and Stan compilation.
 HAS_BM_METHODS <- any(METHODS$stan_key == "yohai")
 HAS_STAN_METHODS <- any(METHODS$stan_key != "yohai")
-fwrite(METHODS, file.path(CSV_DIR, "method_grid.csv"))
 RUN_MANIFEST$METHODS <- METHODS

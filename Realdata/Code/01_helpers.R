@@ -58,3 +58,42 @@ hash_object <- function(x) {
   saveRDS(x, f, version = 2, compress = FALSE)
   unname(tools::md5sum(f))
 }
+
+
+# Hash the actual return histories rather than the input file format.
+realdata_input_hash <- function(train, test) {
+  hash_object(list(
+    train_date = as.character(train$Date), train_return = as.numeric(train$Log_return),
+    test_date = as.character(test$Date), test_return = as.numeric(test$Log_return)
+  ))
+}
+
+# Only method fields that affect the fit, not display labels and ordering.
+fit_method_settings <- function(methods) {
+  tab <- as.data.table(copy(methods))
+  keys <- c("method_id", "stan_key", "likelihood", "gamma", "nu")
+  if (!all(keys %in% names(tab))) stop("Invalid saved method settings.")
+  as.list(tab[order(method_id), ..keys])
+}
+
+# One signature per run tag. It is saved before the first fit, so interrupted
+# runs can resume even when the final manifest has not yet been written.
+check_realdata_cache <- function(signature) {
+  path <- file.path(RUN_DIR, "fit_signature.rds")
+  cache_files <- list.files(CACHE_DIR, pattern = "[.]rds$", full.names = TRUE)
+  fail <- function(reason) {
+    stop("Cannot reuse fit cache for RUN_TAG '", RUN_TAG, "': ", reason,
+         ". Use a new RUN_TAG.", call. = FALSE)
+  }
+
+  if (length(cache_files)) {
+    if (!file.exists(path)) fail("missing fit signature")
+    old <- readRDS(path)
+    if (!identical(old, signature)) fail("input data or fitting settings have changed")
+    message("Fit signature verified; existing caches can be reused.")
+    return(invisible(signature))
+  }
+
+  saveRDS(signature, path)
+  invisible(signature)
+}

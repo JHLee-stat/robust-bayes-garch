@@ -1,5 +1,5 @@
 # ------------------------------- RUN OPTIONS ---------------------------------
-# Set these options in R before sourcing run_simulation.R.
+# Read the simulation run options.
 # FAST_TEST defaults to a small fit run under the test tag.
 FAST_TEST <- isTRUE(getOption("FAST_TEST", default = FALSE))
 SIMULATION_MODE <- getOption("simulation_mode", default = if (FAST_TEST) "fit" else "all")

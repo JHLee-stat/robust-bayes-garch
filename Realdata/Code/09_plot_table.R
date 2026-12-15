@@ -1,7 +1,7 @@
 # ------------------------------- TABLES --------------------------------------
 # Create the BTC-USD figures and summary tables for Section 4.
 # realdata_summary.csv contains all four metrics used in Table 10.
-# The LaTeX exports report RMSE, MAE and VaR violation rates.
+# The LaTeX exports report RMSE, MAE, QLIKE and VaR violation rates.
 
 # Translate stored IDs to the method names used in the manuscript.
 method_display_labels <- function(tab) {
@@ -30,8 +30,7 @@ summary_for_gammas <- function(gammas) {
   rows[!is.na(method_id)]
 }
 
-# Export the table's selected gamma grid. The CSV contains the QLIKE
-# values alongside the metrics printed in the shorter LaTeX table.
+# Export the table's selected gamma grid, including QLIKE.
 TABLE_SUMMARY <- summary_for_gammas(TABLE_GAMMA_GRID)
 fwrite(TABLE_SUMMARY, file.path(CSV_DIR, "realdata_table_values.csv"))
 
@@ -57,6 +56,7 @@ make_realdata_latex_table <- function(tab) {
     "\\hline",
     paste0("RMSE & ", row_values("rmse"), " \\\\"),
     paste0("MAE & ", row_values("mae"), " \\\\"),
+    paste0("QLIKE & ", row_values("qlike"), " \\\\"),
     "\\hline",
     paste0("VaR violation rate & ", row_values("violation_rate"), " \\\\"),
     "\\hline",
@@ -100,6 +100,7 @@ make_comparison_latex_table <- function(tab) {
     "\\hline",
     paste0("RMSE & ", row_values("rmse"), " \\\\"),
     paste0("MAE & ", row_values("mae"), " \\\\"),
+    paste0("QLIKE & ", row_values("qlike"), " \\\\"),
     paste0("VaR violation rate & ", row_values("violation_rate"), " \\\\"),
     "\\hline",
     "\\end{tabular}"

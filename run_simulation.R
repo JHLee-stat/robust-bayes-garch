@@ -60,7 +60,7 @@ if (RUN_ESTIMATION || RUN_COVERAGE || RUN_FORECAST) {
 report_modules <- c(
   if (RUN_ESTIMATION) "14_point_estimation.R",
   if (RUN_POPULATION) c("15_coverage.R", "16_population.R"),
-  if (RUN_FORECAST && !RUN_FIT) "06_dgp.R",
+  if ((RUN_COVERAGE || RUN_FORECAST) && !RUN_FIT) "06_dgp.R",
   if (RUN_FORECAST) "17_forecast.R"
 )
 if (length(report_modules)) source_simulation_modules(c(report_modules, "18_tables_figures.R"))

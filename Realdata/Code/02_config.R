@@ -25,6 +25,8 @@ TRAIN_END   <- as.Date(getOption("train_end",   default = "2024-08-31"))
 TEST_START  <- as.Date(getOption("test_start",  default = "2024-09-01"))
 TEST_END    <- as.Date(getOption("test_end",    default = "2024-12-31"))
 
+BTC_CSV_FILE <- file.path(REALDATA_DIR, "Data", "BTC-USD.csv")
+
 # Request one extra day and explicitly retain dates through TEST_END.
 # Yahoo's returned date boundaries need not exactly match the query boundaries.
 YAHOO_SYMBOL <- "BTC-USD"
@@ -32,7 +34,7 @@ YAHOO_FROM <- as.Date("2014-01-01")
 YAHOO_TO <- TEST_END + 1L
 if (length(TRAIN_START) != 1L || length(TEST_END) != 1L ||
     is.na(TRAIN_START) || is.na(TEST_END) || TRAIN_START >= TEST_END ||
-    TRAIN_START <= YAHOO_FROM) stop("Invalid analysis period for the Yahoo download.")
+    TRAIN_START <= YAHOO_FROM) stop("Invalid analysis period.")
 
 # A short test run reduces the EDPE grid, test dates and HMC iterations.
 FAST_TEST <- isTRUE(getOption("FAST_TEST", default = FALSE))
@@ -79,38 +81,6 @@ PLOT_GAMMA_GRID <- sort(unique(PLOT_GAMMA_GRID))
 if (any(!is.finite(PLOT_GAMMA_GRID)) || any(PLOT_GAMMA_GRID < 0) || any(PLOT_GAMMA_GRID > 1)) {
   stop("plot_gamma_grid must contain values in [0, 1], where 0 denotes EOPE.")
 }
-
-normalize_realdata_mode <- function(x) {
-  x <- tolower(as.character(x)[1])
-  x <- gsub("[^a-z0-9]+", "_", x)
-  aliases <- c(
-    all = "all",
-    full = "all",
-    both = "all",
-    fit = "fit",
-    train = "fit",
-    training = "fit",
-    training_only = "fit",
-    estimate = "fit",
-    estimates = "fit",
-    estimation = "fit",
-    forecast = "forecast",
-    forecasts = "forecast",
-    forecast_only = "forecast",
-    one_step = "forecast",
-    one_step_ahead = "forecast"
-  )
-  if (!x %in% names(aliases)) {
-    stop("Unknown realdata_mode: ", x, ". Use 'fit', 'forecast', or 'all'.")
-  }
-  unname(aliases[[x]])
-}
-
-# Normalize the run mode. The two flags control which modules run
-# after the training fits.
-REALDATA_MODE <- normalize_realdata_mode(getOption("realdata_mode", default = "all"))
-RUN_REALDATA_FORECASTS <- REALDATA_MODE %in% c("forecast", "all")
-RUN_REALDATA_TABLES <- identical(REALDATA_MODE, "all")
 
 # -------------------- PARALLEL FITTING SETTING ------------------------------
 # Parallel workers handle different method and date combinations. The
@@ -197,6 +167,28 @@ RUN_DIR <- file.path(OUT_DIR, RUN_TAG)
 dir.create(RUN_DIR, showWarnings = FALSE, recursive = TRUE)
 RUN_DIR <- normalizePath(RUN_DIR, mustWork = TRUE)
 
+# Read saved results from a completed run and write reports separately.
+INPUT_DIR_OPTION <- getOption("realdata_input_dir", default = NULL)
+if (RUN_REALDATA_POSTPROCESS) {
+  if (is.null(INPUT_DIR_OPTION)) {
+    stop("Set realdata_input_dir to a completed run for postprocess.")
+  }
+  INPUT_RUN_DIR <- normalizePath(INPUT_DIR_OPTION, mustWork = TRUE)
+  if (identical(INPUT_RUN_DIR, RUN_DIR)) {
+    stop("Use a different RUN_TAG for postprocess output.")
+  }
+  if (file.exists(file.path(RUN_DIR, "fit_signature.rds")) ||
+      length(list.files(file.path(RUN_DIR, "fit_cache"), pattern = "[.]rds$"))) {
+    stop("Use a RUN_TAG without fitting caches for postprocess output.")
+  }
+  # Use the saved input snapshot when available;
+  # otherwise use the bundled BTC-USD CSV.
+  saved_snapshot <- file.path(INPUT_RUN_DIR, "csv", "downloaded_btc_usd.csv")
+  if (file.exists(saved_snapshot)) BTC_CSV_FILE <- saved_snapshot
+} else if (!is.null(INPUT_DIR_OPTION)) {
+  stop("realdata_input_dir is only used with postprocess mode.")
+}
+
 # The Stan model and fit summaries support reruns. The CSV, figure and
 # LaTeX directories hold the results from the current run.
 STAN_DIR <- file.path(RUN_DIR, "stan")
@@ -206,7 +198,11 @@ FIGURE_DIR <- file.path(RUN_DIR, "figures")
 LATEX_DIR <- file.path(RUN_DIR, "latex_tables")
 STAN_CSV_DIR <- file.path(RUN_DIR, "stan_csv")
 
-for (d in c(STAN_DIR, CACHE_DIR, CSV_DIR, FIGURE_DIR, LATEX_DIR, STAN_CSV_DIR)) {
+output_dirs <- c(CSV_DIR, FIGURE_DIR, LATEX_DIR)
+if (!RUN_REALDATA_POSTPROCESS) {
+  output_dirs <- c(output_dirs, STAN_DIR, CACHE_DIR, STAN_CSV_DIR)
+}
+for (d in output_dirs) {
   dir.create(d, showWarnings = FALSE, recursive = TRUE)
 }
 
@@ -227,7 +223,7 @@ RUN_MANIFEST <- list(
   OUT_DIR = OUT_DIR,
   RUN_TAG = RUN_TAG,
   RUN_DIR = RUN_DIR,
-  DATA_SOURCE = list(provider = "yahoo", symbol = YAHOO_SYMBOL,
+  DATA_SOURCE = list(provider = DATA_SOURCE, symbol = YAHOO_SYMBOL,
     from = as.character(YAHOO_FROM), request_to = as.character(YAHOO_TO),
     retain_through = as.character(TEST_END), price_column = "BTC-USD.Close",
     return_definition = "100 * diff(log(Close))"),

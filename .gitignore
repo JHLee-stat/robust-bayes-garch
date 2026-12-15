@@ -12,7 +12,14 @@
 *.RData
 *.rda
 
-# Simuation Result
+# Exclude outputs from other runs
+Simulation/Output/*
+!Simulation/Output/main/
+
+Realdata/Output/*
+!Realdata/Output/main/
+
+# Simulation Result
 !Simulation/Output/main/simulation_manifest.rds
 !Simulation/Output/main/all_fit_summaries_hmc_adjusted.rds
 Simulation/Output/main/latex_tables
@@ -30,4 +37,4 @@ Realdata/Output/main/csv/highlighted_return_outliers.csv
 Realdata/Output/main/csv/realdata_method_comparison.csv
 Realdata/Output/main/csv/realdata_table_values.csv
 Realdata/Output/main/csv/training_diagnostics.csv
-
+Realdata/Output/main/csv/ljung_box_results.csv

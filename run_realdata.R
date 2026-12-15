@@ -4,15 +4,11 @@
 # the expanding-window forecasts and create the tables and figures.
 # The full run writes to Realdata/Output/main by default.
 
-# Start with a clean workspace because the modules share objects via source().
-rm(list = ls())
-
-# The defaults below run the full BTC-USD analysis.
-# For custom settings, see the getOption() calls in Realdata/Code/00_packages.R,
-# 02_config.R and 03_data.R, and verbose_source above.
-# Set additional options before sourcing this script. To change options
-# assigned below, edit this block.
+# Edit these settings before sourcing the script.
+# See Realdata/README.md for additional options.
 options(
+  # Use the manuscript CSV, or set "yahoo" to download fresh prices.
+  data_source = "csv",
   # DPD tuning values used to build the EDPE grid.
   gamma_grid = seq(0.05, 1.00, by = 0.05),
   # Select fitted values to show in the table and performance figure.
@@ -24,8 +20,10 @@ options(
   # A vector such as c("EOPE_N", "EDPE_g0.20") selects individual methods.
   estimation_methods = "all",
   # "fit" runs the training fits. "forecast" also runs test-period forecasts.
-  # "all" adds the tables and figures.
+  # "all" adds tables and figures. "postprocess" reads saved results.
   realdata_mode = "all",
+  # Directory containing saved real-data results for postprocess.
+  realdata_input_dir = NULL,
   # TRUE uses shorter HMC chains, a smaller EDPE grid and fewer test dates.
   FAST_TEST = FALSE,
   # Name the output subdirectory that holds the results and fit cache.
@@ -63,11 +61,13 @@ REALDATA_CODE_DIR <- file.path(REALDATA_DIR, "Code")
 # Enable module-path messages with options(verbose_source = TRUE).
 VERBOSE_SOURCE <- isTRUE(getOption("verbose_source", default = FALSE))
 
+# Load modules in the entry script's environment so they share run settings.
+REALDATA_ENV <- environment()
 source_realdata_module <- function(module) {
   module_path <- file.path(REALDATA_CODE_DIR, module)
   if (!file.exists(module_path)) stop("Missing real-data module: ", module_path)
   if (VERBOSE_SOURCE) message("Sourcing ", file.path("Realdata", "Code", module), " ...")
-  source(module_path, local = FALSE, chdir = FALSE)
+  source(module_path, local = REALDATA_ENV, chdir = FALSE)
   if (VERBOSE_SOURCE) message("Sourcing ", file.path("Realdata", "Code", module), " ... done")
 }
 
@@ -82,23 +82,28 @@ for (module in config_modules) {
   source_realdata_module(module)
 }
 
-analysis_modules <- c(
-  "03_data.R",
-  "04_methods.R",
-  "05_stan_program.R",
-  "06_fit.R"
-)
+if (RUN_REALDATA_POSTPROCESS) {
+  source_realdata_module("03_data.R")
+  source_realdata_module("08_saved_results.R")
+  source_realdata_module("09_plot_table.R")
+} else {
+  analysis_modules <- c(
+    "03_data.R",
+    "04_methods.R",
+    "05_stan_program.R",
+    "06_fit.R"
+  )
 
-# The training fits run in every mode. Forecast and reporting modules
-# are included according to realdata_mode.
-if (RUN_REALDATA_FORECASTS) {
-  analysis_modules <- c(analysis_modules, "07_forecast.R")
-}
-if (RUN_REALDATA_TABLES) {
-  analysis_modules <- c(analysis_modules, "08_plot_table.R")
-}
+  # Select the fitting, forecasting and reporting modules for the run mode.
+  if (RUN_REALDATA_FORECASTS) {
+    analysis_modules <- c(analysis_modules, "07_forecast.R")
+  }
+  if (RUN_REALDATA_TABLES) {
+    analysis_modules <- c(analysis_modules, "09_plot_table.R")
+  }
 
-for (module in analysis_modules) {
-  if (identical(module, "05_stan_program.R") && !HAS_STAN_METHODS) next
-  source_realdata_module(module)
+  for (module in analysis_modules) {
+    if (identical(module, "05_stan_program.R") && !HAS_STAN_METHODS) next
+    source_realdata_module(module)
+  }
 }

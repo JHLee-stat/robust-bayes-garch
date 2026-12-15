@@ -48,6 +48,7 @@ read_simulation_results <- function(run_dir) {
     stop("Invalid replication count in ", manifest_path, ".", call. = FALSE)
   }
   list(fits = fits, datasets_dir = file.path(run_dir, "datasets"), n_rep = n_rep,
+       base_seed = manifest$BASE_SEED, replay_burn_in = manifest$BURN_IN_DGP,
        burn_in = if (is.null(manifest$BURN_IN_DGP)) BURN_IN_DGP else manifest$BURN_IN_DGP)
 }
 
@@ -101,14 +102,40 @@ select_saved_fits <- function(saved, cells, sample_sizes, methods, label) {
   selected
 }
 
+# Recreate a missing path from its original data ID and saved DGP settings.
+regenerate_saved_dataset <- function(saved, fits) {
+  keys <- c("data_id", "theta_id", "scenario_id", "n", "innov",
+            "contam_prob", "contam_scale", paste0(PARAMETERS, "_true"))
+  dat <- as.list(fits[1L, ..keys])
+  dat$rep <- fits$rep_orig[1L]
+  expected_id <- safe_id(dat$theta_id, dat$scenario_id,
+                         sprintf("n%04d", dat$n), sprintf("r%04d", dat$rep))
+  if (!identical(dat$data_id, expected_id) || length(saved$base_seed) != 1L ||
+      !is.finite(saved$base_seed) || length(saved$replay_burn_in) != 1L ||
+      !is.finite(saved$replay_burn_in)) {
+    stop("Cannot replay training dataset: ", dat$data_id)
+  }
+  dat$data_seed <- make_seed_from_id(dat$data_id, saved$base_seed)
+  theta <- c(omega = dat$omega_true, alpha = dat$alpha_true, beta = dat$beta_true)
+  simulated <- with_simulation_rng({
+    set.seed(dat$data_seed)
+    simulate_garch11(n = dat$n, theta = theta, burn = saved$replay_burn_in,
+                     innov = dat$innov, contam_prob = dat$contam_prob,
+                     contam_scale = dat$contam_scale)
+  })
+  dat$y <- simulated$y
+  dat$sigma2_n <- simulated$sigma2_n
+  dat$burn_in <- saved$replay_burn_in
+  dat
+}
+
 # Resolve the training path by data_id relative to the input run directory.
 # Check its design values and original index against the selected fit rows.
 read_saved_dataset <- function(saved, fits) {
   id <- fits$data_id[1L]
   if (is.na(id) || !grepl("^[A-Za-z0-9_.-]+$", id)) stop("Invalid simulation data_id.", call. = FALSE)
   path <- file.path(saved$datasets_dir, paste0(id, ".rds"))
-  if (!file.exists(path)) stop("Missing training dataset: ", path, call. = FALSE)
-  dat <- readRDS(path)
+  dat <- if (file.exists(path)) readRDS(path) else regenerate_saved_dataset(saved, fits)
   keys <- c("data_id", "theta_id", "scenario_id", "n", "innov", "contam_prob", "contam_scale",
             paste0(PARAMETERS, "_true"))
   for (key in keys) {

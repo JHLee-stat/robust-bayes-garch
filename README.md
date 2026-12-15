@@ -27,8 +27,8 @@ The default simulation run is computationally intensive. See the [Simulation REA
 
 ## Saved results
 
-- **Simulation.** Open the [point-estimation summary](Simulation/Output/main/csv/point_estimation_summary.csv), [coverage summary](Simulation/Output/main/csv/coverage_summary.csv), [forecast summary](Simulation/Output/main/csv/forecast_summary.csv), or [PDF figures](Simulation/Output/main/figures/). The [saved-fit example](Simulation/README.md#reproduce-the-point-estimation-results) reproduces Tables 1–5 and Figures 1–2 without new model fits.
-- **Real data.** Open the [real-data summary](Realdata/Output/main/csv/realdata_summary.csv) or [PDF figures](Realdata/Output/main/figures/). The analysis downloads BTC-USD prices using `quantmod` and reads the saved CSV for fitting. See [Data and forecast design](Realdata/README.md#data-and-forecast-design) for the source and its relation to Table 10.
+- **Simulation.** Open the [point-estimation summary](Simulation/Output/main/csv/point_estimation_summary.csv), [coverage summary](Simulation/Output/main/csv/coverage_summary.csv), [forecast summary](Simulation/Output/main/csv/forecast_summary.csv), or [PDF figures](Simulation/Output/main/figures/). The [saved-fit example](Simulation/README.md#reproduce-the-results-without-refitting) reproduces Tables 1–9 and Figures 1–2 without new model fits.
+- **Real data.** Open the [real-data summary](Realdata/Output/main/csv/realdata_summary.csv) or [PDF figures](Realdata/Output/main/figures/). The analysis uses the bundled BTC-USD CSV by default; fresh Yahoo Finance downloads are optional. The [saved-result workflow](Realdata/README.md#reproduce-the-results-without-refitting) recreates Table 10 and Figures 3–5 without new model fits. See [Data and forecast design](Realdata/README.md#data-and-forecast-design) for the source and its relation to Table 10.
 
 ## Citation
 

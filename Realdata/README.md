@@ -14,6 +14,20 @@ On a fresh checkout, the default run starts the training and forecast fits for a
 
 For a short check of the workflow, set `FAST_TEST = TRUE` and `RUN_TAG = "smoke"` in the `options(...)` block of [run_realdata.R](../run_realdata.R). With the other defaults, this fits the three EOPEs, the EDPE at gamma 0.20, and MY-BM for the training sample and the first two test dates. The Bayesian fits use 100 warmup and 100 sampling iterations per chain in this mode. A fresh full run entails a separate fit for each method and forecast date.
 
+### Reproduce the results without refitting
+
+Install only `data.table` and `ggplot2`. Set the following options in [run_realdata.R](../run_realdata.R), then source the script.
+
+```r
+realdata_mode = "postprocess",
+realdata_input_dir = "Realdata/Output/main",
+RUN_TAG = "reproduced_reports",
+```
+
+The script reads the bundled [real-data summary](Output/main/csv/realdata_summary.csv), [forecast paths](Output/main/csv/forecast_paths.csv), and [BTC-USD CSV](Data/BTC-USD.csv). It recreates Table 10 and Figures 3–5 in `Realdata/Output/reproduced_reports/` without model fitting, CmdStan, or a data download. Saved results are not modified.
+
+To report a custom completed run, set its input directory and use the matching sample and VaR settings (including short-run settings, if applicable). The original downloaded input snapshot is used if it is available in that run; otherwise the bundled manuscript CSV is used. The saved forecast dates, realized returns, and VaR level are checked against the current settings.
+
 ## Dependencies
 
 Install the core R packages for data, parallel fitting, and reporting.
@@ -39,7 +53,7 @@ if (is.na(cmdstanr::cmdstan_version(error_on_NA = FALSE))) {
 }
 ```
 
-For MY-BM, install the packages below. The default method selection, `"all"`, uses both fitting engines.
+For MY-BM, install the packages below. The default method selection, `"all"`, uses both fitting engines in fitting modes.
 
 ```r
 install.packages(c("robustGarch", "Rsolnp", "xts"))
@@ -49,9 +63,9 @@ The saved run records R 4.4.3, `quantmod` 0.4.29, `robustGarch` 0.4.2, and `Rsol
 
 ## Data and forecast design
 
-[03_data.R](Code/03_data.R) downloads BTC-USD closing prices from Yahoo Finance using `quantmod` and computes percentage log returns as `100 * diff(log(Close))`. It writes the dates, closes and returns to `csv/downloaded_btc_usd.csv` in the run directory, then reads that file back to construct the training and test samples. The download must cover each analysis day and the close preceding the first training return. Both endpoints of each period are included, and the test period starts on the day after the training period ends.
+[03_data.R](Code/03_data.R) reads the bundled [BTC-USD CSV](Data/BTC-USD.csv) by default, preserving its stored percentage log returns. Set `data_source = "yahoo"` in the entry script to download fresh closing prices using `quantmod` and compute returns as `100 * diff(log(Close))`. Both modes write the dates, closes and returns to `csv/downloaded_btc_usd.csv` in the run directory and read that file back to construct the samples. The input must cover each analysis day and the close preceding the first training return. Both endpoints are included, and the test period starts on the day after the training period ends.
 
-Table 10 was computed using a previously saved Yahoo Finance CSV. The bundled [real-data summary](Output/main/csv/realdata_summary.csv) reproduces all entries in Table 10 to the reported precision. The script downloads the series at run time, so a new run uses the prices returned at that time.
+Table 10 was computed using the bundled CSV originally obtained from Yahoo Finance. The bundled [real-data summary](Output/main/csv/realdata_summary.csv) reproduces all entries in Table 10 to the reported precision. The training-sample Ljung–Box tests for returns and squared returns at lags 1–30 are written to `csv/ljung_box_results.csv`. A Yahoo run instead uses the prices returned at run time; use a new `RUN_TAG`.
 
 | Period | Start | End | Returns |
 | --- | --- | --- | ---: |
@@ -71,12 +85,13 @@ The Bayesian methods are the Gaussian EOPE, the EOPEs with unit-variance Student
 | [00_packages.R](Code/00_packages.R) | Checks the R packages and fitting dependencies for the selected methods. |
 | [01_helpers.R](Code/01_helpers.R) | Provides shared utilities for seeds, gamma matching, and QLIKE. |
 | [02_config.R](Code/02_config.R) | Reads run settings and sets up output and cache directories. |
-| [03_data.R](Code/03_data.R) | Downloads BTC-USD prices, saves the prices and returns to CSV, and reads the CSV to create the training and test samples. |
+| [03_data.R](Code/03_data.R) | Loads BTC-USD input, creates the training and test samples, and computes preliminary Ljung–Box diagnostics. |
 | [04_methods.R](Code/04_methods.R) | Builds the method grid and selects the estimators to run. |
 | [05_stan_program.R](Code/05_stan_program.R) | Writes and compiles the Stan program for the Bayesian fits. |
 | [06_fit.R](Code/06_fit.R) | Defines and caches the Bayesian and MY-BM fits, then runs the training fits. |
 | [07_forecast.R](Code/07_forecast.R) | Fits the expanding windows, produces one-step-ahead variance and VaR forecasts, and computes evaluation metrics. |
-| [08_plot_table.R](Code/08_plot_table.R) | Creates the tables and figures from the summaries and forecast paths produced earlier in the run. |
+| [08_saved_results.R](Code/08_saved_results.R) | Reads and checks saved summaries and forecasts for postprocessing without fitting. |
+| [09_plot_table.R](Code/09_plot_table.R) | Creates the tables and figures from the summaries and forecast paths. |
 
 ## Set options
 
@@ -86,8 +101,10 @@ Edit these entries in the `options(...)` block of [run_realdata.R](../run_realda
 
 | Option | Default in the entry point | Effect |
 | --- | --- | --- |
+| `data_source` | `"csv"` | Uses the bundled manuscript CSV; set `"yahoo"` to download fresh prices. |
 | `estimation_methods` | `"all"` | Fits all methods. Use `"stan_only"` for EOPE and EDPE, `"yohai_only"` for MY-BM, or a vector of method IDs such as `c("EOPE_N", "EDPE_g0.20")`. |
-| `realdata_mode` | `"all"` | `"fit"` runs the training fits. `"forecast"` also evaluates test-period forecasts. `"all"` adds tables and figures. |
+| `realdata_mode` | `"all"` | `"fit"` runs training fits; `"forecast"` also evaluates forecasts; `"all"` adds reports; `"postprocess"` recreates reports from saved results. |
+| `realdata_input_dir` | `NULL` | Completed input run directory for postprocess mode. Use a separate output RUN_TAG. |
 | `gamma_grid` | `seq(0.05, 1.00, by = 0.05)` | Positive DPD tuning values in (0, 1] to fit. Choose values that yield distinct two-decimal EDPE method IDs. |
 | `table_gamma_grid` | `c(0, 0.05, 0.10, 0.20, 0.30, 0.50, 0.75, 1.00)` | Values in [0, 1] to display in the gamma-grid table. Zero selects the Gaussian EOPE. |
 | `plot_gamma_grid` | `seq(0, 1.00, by = 0.05)` | Values in [0, 1] to display in the forecast-performance figure. Zero places the Gaussian EOPE at the left endpoint. |
@@ -139,11 +156,15 @@ source("run_realdata.R")
 
 ## Find the results
 
-Paths below are relative to `Realdata/Output/<RUN_TAG>/` with the default `OUT_DIR`. Every mode writes the data and training outputs. `"forecast"` and `"all"` write the forecast CSVs, and `"all"` also writes the report tables and figures.
+Paths below are relative to `Realdata/Output/<RUN_TAG>/` with the default `OUT_DIR`. The `fit`, `forecast`, and `all` modes write the data and training outputs. The `forecast` and `all` modes also write the forecast results.
+
+The `all` and `postprocess` modes generate the report
+tables and figures.
 
 | Output | Contents |
 | --- | --- |
-| `csv/downloaded_btc_usd.csv` | Downloaded closing prices and calculated returns used as the input for fitting. |
+| `csv/downloaded_btc_usd.csv` | Snapshot of the closing prices and returns used as the input for fitting. |
+| `csv/ljung_box_results.csv` | Training-sample Ljung–Box p-values for returns and squared returns at lags 1–30. |
 | `csv/data_split.csv` | Effective training and test date ranges and observation counts. |
 | `csv/method_grid.csv`, `csv/training_estimates.csv` | Methods selected for the run and the coefficients fitted to the training sample. |
 | `csv/forecast_paths.csv` | One row per method and test date with the variance forecast, realized return, VaR, and violation indicator. |
@@ -151,16 +172,17 @@ Paths below are relative to `Realdata/Output/<RUN_TAG>/` with the default `OUT_D
 | `csv/training_diagnostics.csv`, `csv/fit_diagnostics.csv` | Fit diagnostics for the training sample and, in the latter file, the forecast windows. |
 | `csv/highlighted_return_outliers.csv` | Returns marked by the robust z-score rule in Figure 3. |
 | `csv/realdata_table_values.csv`, `csv/realdata_method_comparison.csv` | Filtered views of the result summary for the gamma grid and the method comparison, including QLIKE. |
-| `latex_tables/realdata_btc_table.tex`, `latex_tables/realdata_method_comparison.tex` | LaTeX table bodies with the estimates, RMSE, MAE, and VaR violation rates. Use the CSV summary for QLIKE and for assembling the full manuscript table. |
+| `latex_tables/realdata_btc_table.tex`, `latex_tables/realdata_method_comparison.tex` | LaTeX table bodies with the estimates, RMSE, MAE, QLIKE, and VaR violation rates. |
 | `figures/Data.pdf`, `figures/Data.png` | Closing prices and daily returns with the flagged points, as in Figure 3. |
 | `figures/MSE_MAE_p.pdf`, `figures/MSE_MAE_p.png` | RMSE, MAE, QLIKE, and VaR violation rate across gamma values, as in Figure 4. |
 | `figures/result_realdata.pdf`, `figures/result_realdata.png` | Realized returns and VaR forecasts for the Gaussian and Student-t(7) EOPEs, selected EDPE, and MY-BM, as in Figure 5. |
-| `realdata_manifest.rds` | Run settings, download time, input CSV path and checksum, and fit tasks. |
+| `fit_signature.rds` | Input and fitting signature used to validate cache reuse. |
+| `realdata_manifest.rds` | Run settings, input source and checksum, download time (Yahoo mode), and fit tasks. |
 
 In the forecast CSV, `var_05` holds VaR at the configured `var_prob`. The summary counts `n_requested` test dates, `n_forecasts` usable forecasts, and `n_failed` remaining dates for each method. The violation rate is `n_violations / n_forecasts`.
 
 ## Reuse a run directory
 
-Fit summaries are saved by method and step under `fit_cache/`. Reuse the same `RUN_TAG` to resume the same analysis. Choose a new tag to refit after downloading new data, for a short test, or after changing the sample or fitting settings.
+Fit summaries are saved by method and step under `fit_cache/`. Reuse the same `RUN_TAG` to resume the same analysis. Choose a new tag to refit after changing the data source or input, for a short test, or after changing the sample or fitting settings. Before any input or model files are overwritten, the script compares a saved `fit_signature.rds` with the actual training/test returns and the fitting settings. Compatible summaries are reused; a mismatch stops the run and requests a new tag. If cached fits exist without a signature, use a new RUN_TAG.
 
 The model source and compiled program are stored under `stan/` for Bayesian runs. The default cache contains fit summaries. Set `SAVE_STAN_CSV <- TRUE` in [02_config.R](Code/02_config.R) before a fresh fit to retain CmdStan draw files in `stan_csv/`.
